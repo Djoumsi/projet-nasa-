@@ -235,10 +235,24 @@
       const m = Math.floor(diff / 60000) % 60;
       const h = Math.floor(diff / 3600000) % 24;
       const d = Math.floor(diff / 86400000);
-      countdownEl.textContent = (now.getMonth() === 11 && now.getDate() === 31)
-        ? `Dans ${h}h ${m}min ${s}s 🥳`
-        : `Nouvelle année dans ${d} jours`;
+      const isDec31 = now.getMonth() === 11 && now.getDate() === 31;
+      const isJan1 = now.getMonth() === 0 && now.getDate() === 1;
+
+      if (isDec31) {
+        wasDec31 = true;
+        countdownEl.textContent = `Dans ${h}h ${m}min ${s}s 🥳`;
+      } else if (isJan1) {
+        countdownEl.textContent = `Bonne année ${now.getFullYear()} ! 🥳`;
+        if (wasDec31) {
+          // Salve de feux d'artifice à minuit
+          wasDec31 = false;
+          for (let i = 0; i < 15; i++) setTimeout(() => launch(), i * 200);
+        }
+      } else {
+        countdownEl.textContent = `Nouvelle année dans ${d} jours`;
+      }
     }
+    let wasDec31 = false;
     updateCountdown();
     setInterval(updateCountdown, 1000);
 
