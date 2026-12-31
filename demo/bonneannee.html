@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bonne année 2027</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%);
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #fff;
+    overflow: hidden;
+    position: relative;
+  }
+  canvas#fireworks {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+  }
+  .content {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 20px;
+  }
+  .year {
+    font-family: Arial, sans-serif;
+    font-size: clamp(4rem, 18vw, 9rem);
+    font-weight: 900;
+    margin: 0;
+    background: linear-gradient(90deg, #ffd700, #ff6ec7, #00e5ff, #ffd700);
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shimmer 3s linear infinite, zoomIn 1.2s ease-out;
+    filter: drop-shadow(0 0 25px rgba(255, 215, 0, 0.6));
+  }
+  .title {
+    font-size: clamp(1.5rem, 6vw, 2.6rem);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin: 10px 0 25px;
+    text-shadow: 0 0 15px #ff6ec7;
+    animation: fadeUp 1.5s ease-out 0.8s both;
+  }
+  #wish {
+    font-size: clamp(1.1rem, 4vw, 1.6rem);
+    min-height: 2.5em;
+    font-style: italic;
+    color: #ffe9a8;
+    transition: opacity 0.6s;
+  }
+  .countdown {
+    margin-top: 25px;
+    font-family: Arial, sans-serif;
+    font-size: 1rem;
+    opacity: 0.8;
+    animation: fadeUp 1.5s ease-out 1.5s both;
+  }
+  .hint {
+    position: fixed;
+    bottom: 15px;
+    font-family: Arial, sans-serif;
+    font-size: 0.8rem;
+    opacity: 0.5;
+    z-index: 1;
+  }
+  @keyframes shimmer {
+    to { background-position: 300% 0; }
+  }
+  @keyframes zoomIn {
+    from { transform: scale(0.3); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+  <canvas id="fireworks"></canvas>
+
+  <div class="content">
+    <h1 class="year">2027</h1>
+    <div class="title">Bonne année !</div>
+    <div id="wish"></div>
+    <div class="countdown" id="countdown"></div>
+  </div>
+
+  <div class="hint">Clique n'importe où pour un feu d'artifice 🎆</div>
+
+  <script>
+    // ----- Feux d'artifice sur canvas -----
+    const canvas = document.getElementById('fireworks');
+    const ctx = canvas.getContext('2d');
+    let W, H, particles = [], rockets = [];
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const colors = ['#ffd700', '#ff6ec7', '#00e5ff', '#7CFC00', '#ff4500', '#ffffff', '#b388ff'];
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+    function launch(x, y) {
+      rockets.push({
+        x: x ?? rand(W * 0.15, W * 0.85),
+        y: H,
+        tx: x ?? rand(W * 0.15, W * 0.85),
+        ty: y ?? rand(H * 0.15, H * 0.5),
+        color: pick(colors),
+        speed: rand(6, 9)
+      });
+    }
+
+    function explode(x, y, color) {
+      const count = 90;
+      const type = Math.random();
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count;
+        const speed = type < 0.5 ? rand(2, 7) : rand(1, 4);
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1,
+          decay: rand(0.012, 0.025),
+          color: Math.random() < 0.2 ? pick(colors) : color,
+          size: rand(1.5, 3)
+        });
+      }
+      // petit flash de cœur
+      particles.push({ x, y, vx: 0, vy: 0, life: 1, decay: 0.05, color: '#ffffff', size: 8 });
+    }
+
+    function animate() {
+      ctx.fillStyle = 'rgba(9, 10, 15, 0.25)';
+      ctx.fillRect(0, 0, W, H);
+
+      rockets.forEach((r, i) => {
+        const dx = r.tx - r.x, dy = r.ty - r.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < r.speed) {
+          explode(r.tx, r.ty, r.color);
+          rockets.splice(i, 1);
+        } else {
+          r.x += (dx / dist) * r.speed;
+          r.y += (dy / dist) * r.speed;
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, 2, 0, Math.PI * 2);
+          ctx.fillStyle = r.color;
+          ctx.fill();
+        }
+      });
+
+      particles.forEach((p, i) => {
+        p.vx *= 0.98;
+        p.vy *= 0.98;
+        p.vy += 0.04; // gravité
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= p.decay;
+        if (p.life <= 0) { particles.splice(i, 1); return; }
+        ctx.globalAlpha = p.life;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+
+      requestAnimationFrame(animate);
+    }
+
+    ctx.fillStyle = '#090a0f';
+    ctx.fillRect(0, 0, W, H);
+    animate();
+
+    // Feux automatiques
+    setInterval(() => { if (Math.random() < 0.7) launch(); }, 700);
+    // Clic = feu à l'endroit cliqué
+    canvas.addEventListener('click', e => launch(e.clientX, e.clientY));
+    canvas.addEventListener('touchstart', e => {
+      const t = e.touches[0];
+      launch(t.clientX, t.clientY);
+    }, { passive: true });
+
+    // ----- Vœux qui défilent -----
+    const wishes = [
+      "Que la joie remplisse chacune de tes journées ✨",
+      "Que la santé et la paix t'accompagnent 🌿",
+      "Que tous tes rêves prennent vie cette année 🌟",
+      "Que la réussite frappe à ta porte 🚀",
+      "Merci d'être là, dans ma vie 🫶",
+      "Bonne année à toi et à ceux que tu aimes 🥂"
+    ];
+    let wi = 0;
+    const wishEl = document.getElementById('wish');
+    function showWish() {
+      wishEl.style.opacity = 0;
+      setTimeout(() => {
+        wishEl.textContent = wishes[wi];
+        wishEl.style.opacity = 1;
+        wi = (wi + 1) % wishes.length;
+      }, 600);
+    }
+    showWish();
+    setInterval(showWish, 3500);
+
+    // ----- Compte à rebours -----
+    const countdownEl = document.getElementById('countdown');
+    function updateCountdown() {
+      const now = new Date();
+      const nextYear = new Date(now.getFullYear() + 1, 0, 1);
+      const diff = Math.max(0, nextYear - now);
+      const s = Math.floor(diff / 1000) % 60;
+      const m = Math.floor(diff / 60000) % 60;
+      const h = Math.floor(diff / 3600000) % 24;
+      const d = Math.floor(diff / 86400000);
+      countdownEl.textContent = (now.getMonth() === 11 && now.getDate() === 31)
+        ? `Dans ${h}h ${m}min ${s}s 🥳`
+        : `Nouvelle année dans ${d} jours`;
+    }
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+    // Grand final automatique
+    setTimeout(() => { for (let i = 0; i < 6; i++) setTimeout(() => launch(), i * 300); }, 4000);
+  </script>
+</body>
+</html>
